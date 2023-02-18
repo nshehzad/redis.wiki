@@ -1,30 +1,25 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { Cache } from 'cache-manager';
-import { CustomCacheModule } from './custom-cache.module';
-import { CACHE_MANAGER, Logger } from '@nestjs/common';
+import { CustomCacheModule } from './CustomCacheModule';
 
 describe('CustomCacheModule', () => {
-  let module: TestingModule;
-  let cacheManager: Cache;
-  let logger: Logger;
-
-  beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [CustomCacheModule],
-    }).compile();
-
-    cacheManager = module.get<Cache>(CACHE_MANAGER);
-    logger = module.get<Logger>(Logger);
-  });
-
-  it('should log a message when Redis error logging is configured', () => {
-    const redisClient = {
-      on: jest.fn(),
+  it('should clear cache on initialization', async () => {
+    const mockCacheManager = {
+      store: {
+        getClient: jest.fn(() => ({
+          on: jest.fn(),
+        })),
+      },
+      reset: jest.fn(),
     };
 
-    jest.spyOn(cacheManager.store, 'getClient').mockReturnValue(redisClient);
+    const mockLogger = {
+      log: jest.fn(),
+      error: jest.fn(),
+    };
 
-    const instance = module.get<CustomCacheModule>(CustomCacheModule);
-    expect(logger.log).toHaveBeenCalledWith('Configuring Redis error logging...');
+    const module = new CustomCacheModule(mockCacheManager, mockLogger);
+    await module.onModuleInit();
+
+    expect(mockCacheManager.reset).toHaveBeenCalled();
+    expect(mockLogger.log).toHaveBeenCalledWith('Clearing cache...');
   });
 });
